@@ -16,11 +16,32 @@ ENTRY = (
 )
 
 
+MAX_ENTRY_CHARS = 279
+"""Gate limit: the entry must stay within 279 characters."""
+
+
+def validate_entry(text: str) -> str:
+    """Reject an entry that breaks the gate before anything is written.
+
+    Checks the two properties the bounty gate enforces: the entry fits
+    the 279-character limit and carries no trailing newline, so a
+    silent edit can never ship a longer or newline-terminated file.
+    """
+    if len(text) != MAX_ENTRY_CHARS:
+        raise ValueError(
+            f"entry must be exactly {MAX_ENTRY_CHARS} characters, "
+            f"got {len(text)}"
+        )
+    if text.endswith("\n"):
+        raise ValueError("entry must not end with a trailing newline")
+    return text
+
+
 def main() -> None:
     out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / "entry.txt"
-    path.write_text(ENTRY, encoding="utf-8")
+    path.write_text(validate_entry(ENTRY), encoding="utf-8")
     os.chmod(path, 0o644)
 
 
